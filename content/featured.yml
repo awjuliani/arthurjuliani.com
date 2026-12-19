@@ -1,0 +1,11 @@
+# Order within each homepage category. Use a BibTeX key, project id, or Medium post id.
+- paper: juliani2024study
+- paper: juliani2023deep
+
+- project: neuro-nav
+  label: Open source
+- project: metaphysics-quiz
+  label: Interactive
+
+- essay: e905258c0868
+- essay: 159ac0f1015b

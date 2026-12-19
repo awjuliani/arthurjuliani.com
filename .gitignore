@@ -1,0 +1,8 @@
+node_modules/
+_site/
+_proposal/
+.DS_Store
+.env
+logs/
+*.log
+.previous/
