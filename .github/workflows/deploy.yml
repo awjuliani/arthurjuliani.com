@@ -1,0 +1,54 @@
+name: Build and publish site
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+  schedule:
+    - cron: '23 9 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # Medium drops older posts from RSS. Carry them forward from the last build.
+      - uses: actions/checkout@v4
+        if: github.event_name != 'pull_request'
+        with:
+          ref: gh-pages
+          path: .previous
+          sparse-checkout: |
+            /blog/archive.yml
+            /CNAME
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Import Medium posts and keep any existing Pages domain
+        if: github.event_name != 'pull_request'
+        run: |
+          if [ -f .previous/CNAME ] && [ ! -f CNAME ]; then cp .previous/CNAME CNAME; fi
+          npm run refresh
+      - run: npm test
+        env:
+          NODE_ENV: production
+      - name: Publish to GitHub Pages
+        if: github.event_name != 'pull_request'
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: _site
