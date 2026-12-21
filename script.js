@@ -88,56 +88,31 @@ function drawMark() {
   });
 }
 
-// Keep the link stationary so the artwork's tilt never moves its hit area.
 const logoLink = mark.closest('a');
-const pitch = {target:0, eased:0, angle:0};
-const yaw = {target:0, eased:0, angle:0};
-let tiltFrame, lastTiltTime;
+function spinMark() {
+  if (reduced.matches || !mark.animate) return;
+  mark.getAnimations({subtree:true}).forEach(animation => animation.cancel());
+  mark.animate([{transform:'rotate(0deg)'}, {transform:'rotate(360deg)'}],
+    {duration:460, easing:'cubic-bezier(.34,.05,.22,1)'});
+}
 
-function animateTilt(now) {
-  // Ease twice so changes of direction and the return to center both start gently.
-  const blend = 1 - Math.exp(-Math.max(0, now - lastTiltTime) / 44);
-  lastTiltTime = now;
-  let moving = false;
-  for (const axis of [pitch, yaw]) {
-    axis.eased += (axis.target - axis.eased) * blend;
-    axis.angle += (axis.eased - axis.angle) * blend;
-    if (Math.abs(axis.target - axis.angle) + Math.abs(axis.target - axis.eased) < .02) {
-      axis.angle = axis.eased = axis.target;
-    } else {
-      moving = true;
-    }
+// From another page, let the link navigate immediately and spin on arrival.
+let spinOnArrival = false;
+try {
+  spinOnArrival = sessionStorage.getItem('spinLogo') === location.href;
+  sessionStorage.removeItem('spinLogo');
+} catch {}
+logoLink.addEventListener('click', event => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (location.pathname === logoLink.pathname) {
+    event.preventDefault();
+    if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+    window.scrollTo({top:0, behavior:reduced.matches ? 'instant' : 'smooth'});
+    spinMark();
+  } else if (!reduced.matches) {
+    try { sessionStorage.setItem('spinLogo', logoLink.href); } catch {}
   }
-  mark.style.setProperty('--tilt', `rotateX(${pitch.angle}deg) rotateY(${yaw.angle}deg)`);
-  tiltFrame = moving ? requestAnimationFrame(animateTilt) : null;
-}
-
-function aimTilt(x, y) {
-  pitch.target = -y * 20;
-  yaw.target = x * 24;
-  if (tiltFrame == null) {
-    lastTiltTime = performance.now();
-    tiltFrame = requestAnimationFrame(animateTilt);
-  }
-}
-
-function resetTilt() {
-  if (!reduced.matches) return aimTilt(0, 0);
-  cancelAnimationFrame(tiltFrame);
-  tiltFrame = null;
-  for (const axis of [pitch, yaw]) axis.target = axis.eased = axis.angle = 0;
-  mark.style.removeProperty('--tilt');
-}
-logoLink.addEventListener('pointermove', event => {
-  if (reduced.matches || event.pointerType !== 'mouse') return;
-  const box = logoLink.getBoundingClientRect();
-  const x = (event.clientX - box.left) / box.width - .5;
-  const y = (event.clientY - box.top) / box.height - .5;
-  aimTilt(x, y);
 });
-logoLink.addEventListener('pointerleave', resetTilt);
-logoLink.addEventListener('pointercancel', resetTilt);
-window.addEventListener('blur', resetTilt);
 
 // Animate only the active rule on same-site visits, leaving native links and history intact.
 function moveRule(previousPath) {
@@ -152,9 +127,9 @@ function moveRule(previousPath) {
 }
 const internal = document.referrer.startsWith(location.origin + '/');
 if (internal && !reduced.matches) moveRule(new URL(document.referrer).pathname);
-if (!internal || document.querySelector('#selected')) drawMark();
+if (spinOnArrival) spinMark();
+else if (!internal || document.querySelector('#selected')) drawMark();
 reduced.addEventListener('change', () => {
-  resetTilt();
   if (reduced.matches) document.querySelector('.mast').getAnimations({subtree:true}).forEach(a => a.cancel());
 });
 
