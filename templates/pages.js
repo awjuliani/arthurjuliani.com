@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { icon } from './icons.js';
-import { escape as e } from './layout.js';
+import { escape as e, navigation } from './layout.js';
 
 const date = (post, format) => new Date(post.date).toLocaleDateString('en-US', { timeZone: 'UTC', ...format });
 export function about(site, biography) {
@@ -20,14 +20,15 @@ function cover(item) {
 }
 
 const sections = {
-  paper: ['Papers', '/publications/'],
-  project: ['Projects', '/projects/'],
-  essay: ['Essays', '/blog/']
+  paper: '/publications/',
+  project: '/projects/',
+  essay: '/blog/'
 };
 
 export function homepage(site, featured, collections) {
   let number = 0;
-  const notes = Object.entries(sections).map(([type, [title, path]]) => {
+  const notes = Object.entries(sections).map(([type, path]) => {
+    const title = e(navigation[path]);
     const images = [], controls = [];
     if (!featured[type]) throw new Error('Missing ' + type + ' in content/featured.yml');
     const prose = e(featured[type]).replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, phrase, id) => {

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { icon } from './icons.js';
 
-const navigation = {
+export const navigation = {
   '/': 'Home', '/publications/': 'Publications', '/blog/': 'Writing',
   '/projects/': 'Projects', '/talks/': 'Talks', '/groups/': 'Reading groups', '/about/': 'About'
 };

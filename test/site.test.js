@@ -103,6 +103,16 @@ test('the margin uses the right section and preserves the full publication catal
   assert.match(output('/publications/'), /aria-label="Search publications"/);
 });
 
+test('homepage sections match the navigation and archive headings', () => {
+  const home = output('/');
+  for (const path of ['/publications/', '/projects/', '/blog/']) {
+    const label = output(path).match(/<h1>([^<]+)<\/h1>/)[1];
+    assert.ok(home.includes(`<a href="${path}">${label}<span class="rule"`));
+    assert.ok(home.includes(`<h3><a href="${path}">${label} <span`));
+    assert.ok(home.includes(`aria-label="${label} figures"`));
+  }
+});
+
 test('numbered references share their destination with the correct margin figure', () => {
   const selected = output('/').split('id="selected"')[1].split('</section>')[0];
   const notes = [...selected.matchAll(/<article class="note" data-type="(\w+)">([\s\S]*?)<\/article>/g)];
