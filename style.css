@@ -32,7 +32,7 @@ svg {width:1.25em; height:1.25em; stroke:currentColor; stroke-width:1.6; fill:no
 .mast-inner {position:sticky; top:24px}
 .nameplate {position:relative}
 .mark {display:block; width:fit-content}
-.mark svg {display:block; width:clamp(44px,4.9vw,58px); height:auto; color:var(--accent); overflow:visible; stroke-width:0}
+.mark svg {display:block; width:clamp(44px,4.9vw,58px); height:auto; color:var(--accent); overflow:visible; stroke-width:0; pointer-events:none}
 .name {font:normal clamp(31px,4.05vw,50px)/1 var(--serif); letter-spacing:-.049em; margin:clamp(18px,2vw,27px) 0 16px; text-wrap:balance}
 .name span {font-size:.54em; letter-spacing:-.025em; white-space:nowrap}
 .name a:hover {color:inherit}
@@ -328,6 +328,12 @@ figcaption em {margin-right:5px}
   #nav.open {animation:appear .23s ease-out}
   .running i {transform-origin:left; animation:draw .72s .09s cubic-bezier(.22,.72,.24,1) backwards}
   .running i::after {content:""; position:absolute; top:-1.5px; width:4px; height:4px; background:var(--accent); border-radius:50%; opacity:0; animation:pen .72s .09s ease-out}
+  .mark svg {
+    transform-origin:center center -6px;
+    transform:perspective(165px) var(--tilt,rotateX(0deg) rotateY(0deg));
+    transition:transform .36s cubic-bezier(.2,.75,.25,1);
+  }
+  .mark:hover svg {transition-duration:.1s}
   .foliage circle {transform-box:fill-box;transform-origin:center}
 }
 @keyframes appear {from {opacity:.3} to {opacity:1}}

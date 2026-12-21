@@ -87,34 +87,22 @@ function drawMark() {
       {duration:325,delay:525+i*40,fill:'backwards',easing:'cubic-bezier(.22,.72,.24,1)'});
   });
 }
-// One leaf drifts into the book, then grows back. Let the gesture finish on mouse exit.
-const leaf = mark.querySelector('.foliage path');
-function turnLeaf() {
-  if (reduced.matches || !leaf.animate || leaf.getAnimations().some(a => a.id === 'fall')) return;
-  const entrance = leaf.getAnimations()[0];
-  const delay = entrance ? Math.max(0, entrance.effect.getComputedTiming().endTime - entrance.currentTime) : 0;
-  leaf.animate([
-    {offset:0, transform:'none', opacity:1},
-    {offset:.13, transform:'rotate(19deg)'},
-    {offset:.29, transform:'translate(-5px, 4px) rotate(-28deg)'},
-    {offset:.49, transform:'translate(6px, 12px) rotate(30deg)'},
-    {offset:.66, transform:'translate(0, 20px) rotate(-14deg) scale(.82)', opacity:1},
-    {offset:.73, transform:'translate(1px, 22px) rotate(-8deg) scale(.5)', opacity:0},
-    {offset:.74, transform:'scale(.02)', opacity:0},
-    {offset:1, transform:'none', opacity:1}
-  ], {id:'fall', duration:1350, delay, easing:'ease-in-out'});
-  mark.querySelectorAll('.foliage circle').forEach((bud, i) => {
-    bud.animate([{transform:'none'}, {transform:'scale(1.45)'}, {transform:'none'}],
-      {duration:400, delay:delay + 815 + i*85, easing:'ease-in-out'});
-  });
-}
+
+// Keep the link stationary so the artwork's tilt never moves its hit area.
 const logoLink = mark.closest('a');
-logoLink.addEventListener('pointerenter', event => {
-  if (event.pointerType !== 'touch') turnLeaf();
+function resetTilt() {
+  mark.style.removeProperty('--tilt');
+}
+logoLink.addEventListener('pointermove', event => {
+  if (reduced.matches || event.pointerType !== 'mouse') return;
+  const box = logoLink.getBoundingClientRect();
+  const x = (event.clientX - box.left) / box.width - .5;
+  const y = (event.clientY - box.top) / box.height - .5;
+  mark.style.setProperty('--tilt', `rotateX(${-y * 28}deg) rotateY(${x * 32}deg)`);
 });
-logoLink.addEventListener('focus', () => {
-  if (logoLink.matches(':focus-visible')) turnLeaf();
-});
+logoLink.addEventListener('pointerleave', resetTilt);
+logoLink.addEventListener('pointercancel', resetTilt);
+window.addEventListener('blur', resetTilt);
 
 // Animate only the active rule on same-site visits, leaving native links and history intact.
 function moveRule(previousPath) {
@@ -131,6 +119,7 @@ const internal = document.referrer.startsWith(location.origin + '/');
 if (internal && !reduced.matches) moveRule(new URL(document.referrer).pathname);
 if (!internal || document.querySelector('#selected')) drawMark();
 reduced.addEventListener('change', () => {
+  resetTilt();
   if (reduced.matches) document.querySelector('.mast').getAnimations({subtree:true}).forEach(a => a.cancel());
 });
 
