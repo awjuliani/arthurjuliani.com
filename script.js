@@ -90,7 +90,42 @@ function drawMark() {
 
 // Keep the link stationary so the artwork's tilt never moves its hit area.
 const logoLink = mark.closest('a');
+const pitch = {target:0, eased:0, angle:0};
+const yaw = {target:0, eased:0, angle:0};
+let tiltFrame, lastTiltTime;
+
+function animateTilt(now) {
+  // Ease twice so changes of direction and the return to center both start gently.
+  const blend = 1 - Math.exp(-Math.max(0, now - lastTiltTime) / 44);
+  lastTiltTime = now;
+  let moving = false;
+  for (const axis of [pitch, yaw]) {
+    axis.eased += (axis.target - axis.eased) * blend;
+    axis.angle += (axis.eased - axis.angle) * blend;
+    if (Math.abs(axis.target - axis.angle) + Math.abs(axis.target - axis.eased) < .02) {
+      axis.angle = axis.eased = axis.target;
+    } else {
+      moving = true;
+    }
+  }
+  mark.style.setProperty('--tilt', `rotateX(${pitch.angle}deg) rotateY(${yaw.angle}deg)`);
+  tiltFrame = moving ? requestAnimationFrame(animateTilt) : null;
+}
+
+function aimTilt(x, y) {
+  pitch.target = -y * 20;
+  yaw.target = x * 24;
+  if (tiltFrame == null) {
+    lastTiltTime = performance.now();
+    tiltFrame = requestAnimationFrame(animateTilt);
+  }
+}
+
 function resetTilt() {
+  if (!reduced.matches) return aimTilt(0, 0);
+  cancelAnimationFrame(tiltFrame);
+  tiltFrame = null;
+  for (const axis of [pitch, yaw]) axis.target = axis.eased = axis.angle = 0;
   mark.style.removeProperty('--tilt');
 }
 logoLink.addEventListener('pointermove', event => {
@@ -98,7 +133,7 @@ logoLink.addEventListener('pointermove', event => {
   const box = logoLink.getBoundingClientRect();
   const x = (event.clientX - box.left) / box.width - .5;
   const y = (event.clientY - box.top) / box.height - .5;
-  mark.style.setProperty('--tilt', `rotateX(${-y * 28}deg) rotateY(${x * 32}deg)`);
+  aimTilt(x, y);
 });
 logoLink.addEventListener('pointerleave', resetTilt);
 logoLink.addEventListener('pointercancel', resetTilt);

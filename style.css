@@ -331,9 +331,7 @@ figcaption em {margin-right:5px}
   .mark svg {
     transform-origin:center center -6px;
     transform:perspective(165px) var(--tilt,rotateX(0deg) rotateY(0deg));
-    transition:transform .36s cubic-bezier(.2,.75,.25,1);
   }
-  .mark:hover svg {transition-duration:.1s}
   .foliage circle {transform-box:fill-box;transform-origin:center}
 }
 @keyframes appear {from {opacity:.3} to {opacity:1}}
