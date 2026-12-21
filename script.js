@@ -66,29 +66,133 @@ for (const button of options.children) {
   };
 }
 
-const filters = document.querySelectorAll('.filters button');
-for (const button of filters) {
-  button.onclick = () => {
-    for (const other of filters) other.setAttribute('aria-pressed', other === button);
-    document.querySelector('#selected .cards').classList.toggle('grouped', !button.value);
-    for (const group of document.querySelectorAll('.work-group')) {
-      group.hidden = !!button.value && group.dataset.type !== button.value;
-    }
-  };
+// Draw the book, stems and leaves on arrival.
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const mark = document.querySelector('.mark svg');
+function drawMark() {
+  if (reduced.matches || !mark.animate) return;
+  function stroke(path, delay, duration) {
+    const n = path.getTotalLength() + 2;
+    path.animate([
+      {strokeDasharray: n + ' ' + n, strokeDashoffset: n, opacity: 0},
+      {strokeDasharray: n + ' ' + n, strokeDashoffset: n * .9, opacity: 1, offset: .1},
+      {strokeDasharray: n + ' ' + n, strokeDashoffset: 0, opacity: 1}
+    ], {duration, delay, fill: 'backwards', easing: 'cubic-bezier(.4,0,.2,1)'});
+  }
+  mark.querySelectorAll('.page-lines path').forEach((s,i) => stroke(s,[0,12,110,88,98][i],[420,420,230,335,335][i]));
+  mark.querySelectorAll('.trunk path').forEach((s,i) => stroke(s,252+i*57,402-i*40));
+  mark.querySelectorAll('.twigs path').forEach((s,i) => stroke(s,460+i*42,255));
+  mark.querySelectorAll('.foliage > *').forEach((s,i) => {
+    s.animate([{transform:'scale(.02)',opacity:0},{transform:'scale(1)',opacity:1}],
+      {duration:325,delay:525+i*40,fill:'backwards',easing:'cubic-bezier(.22,.72,.24,1)'});
+  });
 }
 
-const search = document.querySelector('input[type=search]');
+const logoLink = mark.closest('a');
+function spinMark() {
+  if (reduced.matches || !mark.animate) return;
+  mark.getAnimations({subtree:true}).forEach(animation => animation.cancel());
+  mark.animate([
+    {transform:'perspective(200px) rotateY(0deg)'},
+    {transform:'perspective(200px) rotateY(360deg)'}
+  ], {duration:520, easing:'cubic-bezier(.36,.05,.28,1)'});
+}
+
+// From another page, let the link navigate immediately and spin on arrival.
+let spinOnArrival = false;
+try {
+  spinOnArrival = sessionStorage.getItem('spinLogo') === location.href;
+  sessionStorage.removeItem('spinLogo');
+} catch {}
+logoLink.addEventListener('click', event => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (location.pathname === logoLink.pathname) {
+    event.preventDefault();
+    if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+    window.scrollTo({top:0, behavior:reduced.matches ? 'instant' : 'smooth'});
+    spinMark();
+  } else if (!reduced.matches) {
+    try { sessionStorage.setItem('spinLogo', logoLink.href); } catch {}
+  }
+});
+
+// Animate only the active rule on same-site visits, leaving native links and history intact.
+function moveRule(previousPath) {
+  const previous = [...nav.querySelectorAll('a')].find(link =>
+    link.pathname === previousPath || (link.pathname === '/blog/' && previousPath.startsWith('/blog/')));
+  const rule = nav.querySelector('[aria-current] .rule');
+  if (!previous || !rule?.offsetWidth || !rule.animate || previous.hasAttribute('aria-current')) return;
+  const from = previous.querySelector('.rule').getBoundingClientRect();
+  const to = rule.getBoundingClientRect();
+  rule.animate([{ transform: `translateY(${from.top - to.top}px) scaleX(${from.width / to.width})` },
+    { transform: 'none' }], {duration:320, easing:'cubic-bezier(.22,.72,.24,1)'});
+}
+const internal = document.referrer.startsWith(location.origin + '/');
+if (internal && !reduced.matches) moveRule(new URL(document.referrer).pathname);
+if (spinOnArrival) spinMark();
+else if (!internal || document.querySelector('#selected')) drawMark();
+reduced.addEventListener('change', () => {
+  if (reduced.matches) document.querySelector('.mast').getAnimations({subtree:true}).forEach(a => a.cancel());
+});
+
+// The links remain ordinary links. The numbers let touch users change figures independently.
+for (const note of document.querySelectorAll('.note')) {
+  const controls = note.querySelector('.choices');
+  const buttons = [...controls.querySelectorAll('button')];
+  const refs = note.querySelectorAll('[data-ref]');
+  const plates = note.querySelectorAll('[data-figure]');
+  let current = 0, timer;
+  function position() {
+    const button = buttons[current];
+    const x = button.offsetLeft + button.offsetWidth / 2 - 6;
+    const y = button.offsetTop + button.offsetHeight / 2 + 11;
+    controls.style.setProperty('--position', x + 'px, ' + y + 'px');
+  }
+  function choose(index) {
+    clearTimeout(timer);
+    refs[current].classList.remove('cue');
+    buttons[current].setAttribute('aria-pressed', 'false');
+    plates[current].inert = true;
+    current = index;
+    plates[index].inert = false;
+    buttons[index].setAttribute('aria-pressed', 'true');
+    position();
+  }
+  buttons.forEach((button, i) => {
+    refs[i].addEventListener('pointerenter', event => {
+      if (event.pointerType !== 'touch') choose(i);
+    });
+    refs[i].addEventListener('focus', () => choose(i));
+    button.onclick = () => {
+      choose(i);
+      refs[i].classList.add('cue');
+      timer = setTimeout(() => refs[i].classList.remove('cue'), 1100);
+    };
+    plates[i].onpointerenter = () => refs[i].classList.add('cue');
+    plates[i].onpointerleave = () => refs[i].classList.remove('cue');
+  });
+  position();
+  new ResizeObserver(position).observe(controls);
+}
+
+const search = document.querySelector('.paper-tools input');
 if (search) {
-  const entries = [...document.querySelectorAll('.list a')];
-  const filter = () => {
+  const entries = document.querySelectorAll('.papers > a');
+  const count = document.querySelector('#result-count');
+  const empty = document.querySelector('#empty');
+
+  function filterPapers() {
     const query = search.value.trim().toLowerCase();
+    let total = 0;
     for (const entry of entries) {
       entry.hidden = !entry.textContent.toLowerCase().includes(query);
+      if (!entry.hidden) total++;
     }
-    document.querySelector('#empty').hidden = entries.some(entry => !entry.hidden);
-  };
-  search.addEventListener('input', filter);
-  filter();
+    empty.hidden = total !== 0;
+    count.textContent = total + (total === 1 ? ' paper' : ' papers');
+  }
+  search.addEventListener('input', filterPapers);
+  filterPapers();
 }
 
 const libraryViews = document.querySelectorAll('.library-tools button');
