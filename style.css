@@ -61,7 +61,7 @@ footer div {display:flex; gap:20px}
 footer a {line-height:44px}
 
 /* Selected work and its numbered figures */
-.lead {font:clamp(27px,3.42vw,43px)/1.15 var(--serif); letter-spacing:-.035em; text-wrap:balance; max-width:35ch}
+.lead {font:clamp(22px,2.35vw,29px)/1.28 var(--serif); letter-spacing:-.019em; text-wrap:balance}
 .running {display:flex; align-items:center; gap:16px; margin:clamp(25px,3vw,42px) 0 6px; color:var(--accent)}
 .running h2,.running span {font:500 12px/1.5 'Helvetica Neue',Arial,sans-serif; text-transform:uppercase; letter-spacing:.13em}
 .running span {color:var(--sub)}
@@ -258,7 +258,7 @@ figcaption em {margin-right:5px}
   #nav a::before {width:26px}
   #nav .rule {display:none}
   footer {margin-top:24px; font-size:13px; padding:10px 0 22px}
-  .lead {font-size:clamp(24px,6.85vw,33px)}
+  .lead {font-size:clamp(19px,5.1vw,23px)}
   .running {gap:12px; margin:24px 0 0}
   .running h2,.running span {font-size:11px}
   .note {grid-template-columns:minmax(0,1fr) max(88px,30%); padding:18px 0; gap:clamp(11px,3.1vw,20px)}
