@@ -1,11 +1,12 @@
-# Order within each homepage category. Use a BibTeX key, project id, or Medium post id.
-- paper: juliani2024study
-- paper: juliani2023deep
-
-- project: neuro-nav
-  label: Open source
-- project: metaphysics-quiz
-  label: Interactive
-
-- essay: e905258c0868
-- essay: 159ac0f1015b
+# Each [phrase](id) links to a work and adds its image to the margin.
+paper: >-
+  What happens when learning itself becomes difficult? I study
+  [plasticity loss](juliani2024study) in artificial agents. In
+  [Deep CANALs](juliani2023deep), we ask how patterns of thought become entrenched.
+project: >-
+  Explore how agents navigate a maze with [Neuro-Nav](neuro-nav),
+  or see where your beliefs fit among 44 philosophical systems with
+  [What’s Your Metaphysics?](metaphysics-quiz)
+essay: >-
+  In [Beyond Sycophancy](e905258c0868), I examine how chatbots can reinforce delusions.
+  [Adaptive Narrative Control Theory](159ac0f1015b) explores how the stories we tell shape what we do.

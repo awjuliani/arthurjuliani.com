@@ -23,7 +23,7 @@ test('main pages contain HTML and can be read without a client renderer', () => 
   for (const key of ['CV', 'Google Scholar']) {
     const href = `href="${escape(data('site').links[key])}"`;
     assert.ok(output('/').includes(href));
-    assert.equal(output('/about/').split(href).length, 2, `About should link to ${key} once`);
+    assert.equal(output('/about/').split('<main')[1].split(href).length, 2, `About should link to ${key} once`);
   }
   assert.ok(output('/').includes(data('site').degree));
   assert.ok(existsSync('_site/.nojekyll'));
@@ -89,21 +89,47 @@ test('the bookshelf includes each reading and distinguishes personal and hosted 
   assert.match(html, /2026<\/time> · Catherine Project<strong>Group leader<\/strong><\/span><span class="reading"><time>2024<\/time> · Personal group/);
 });
 
-test('selected work uses configured references and invalid references fail the build', () => {
-  const selected = output('/').split('id="selected"')[1].split('</section>')[0];
-  assert.equal(selected.match(/<h3>/g)?.length, data('featured').length);
-  assert.throws(() => homepage(data('site'), [{ paper: 'unknown' }], { paper: [] }), /featured.yml/);
+test('the margin uses the right section and preserves the full publication catalogue', () => {
+  for (const path of ['/', '/blog/2026/', '/talks/', '/projects/', '/groups/', '/about/', '/publications/']) {
+    const nav = output(path).split('id="nav"')[1].split('</nav>')[0];
+    assert.equal(nav.match(/aria-current="page"/g)?.length, 1);
+    assert.ok(nav.includes(`href="${path.startsWith('/blog/') ? '/blog/' : path}" aria-current`));
+    assert.equal(output(path).match(/<h1[ >]/g)?.length, 1);
+  }
+  const papers = output('/publications/').split('class="list illustrated papers"')[1].split('id="empty"')[0];
+  assert.equal(papers.match(/<a href=/g)?.length, read('content/publications.bib').match(/^@\w+\{/gm).length);
+  assert.doesNotMatch(papers, /\shidden[ >]/);
 });
 
-test('All groups selected work by category and preserves the order within each group', () => {
-  const featured = [{ essay: 'story' }, { paper: 'second' }, { project: 'tool' }, { paper: 'first' }];
-  const item = id => ({ id, title: id, link: '/' + id, date: '2025-01-01', year: 2025 });
-  const html = homepage(data('site'), featured, {
-    paper: [item('first'), item('second')], project: [item('tool')], essay: [item('story')]
-  });
-  assert.deepEqual([...html.matchAll(/data-type="(\w+)"/g)].map(m => m[1]), ['paper', 'project', 'essay']);
-  assert.deepEqual([...html.matchAll(/<h3>(.*?)<\/h3>/g)].map(m => m[1]), ['second', 'first', 'tool', 'story']);
+test('numbered references share their destination with the correct margin figure', () => {
+  const selected = output('/').split('id="selected"')[1].split('</section>')[0];
+  const notes = [...selected.matchAll(/<article class="note" data-type="(\w+)">([\s\S]*?)<\/article>/g)];
+  assert.deepEqual(notes.map(m => m[1]), ['paper','project','essay']);
+  let n = 0;
+  for (const [,type,body] of notes) {
+    const refs = [...body.matchAll(/href="([^"]+)" data-ref="(\d+)"/g)];
+    assert.equal(refs.length, data('featured')[type].match(/\]\(/g).length);
+    assert.equal(body.match(/aria-pressed="true"/g)?.length, 1);
+    for (const [,url,number] of refs) {
+      assert.equal(Number(number), ++n);
+      assert.ok(body.includes(`href="${url}" data-figure="${number}"`));
+      assert.ok(body.includes(`data-number="${number}"`));
+    }
+  }
 });
+
+test('featured work fails early on unknown IDs and escapes the surrounding text', () => {
+  const feature = {paper:'[A](missing)',project:'[B](b)',essay:'[C](c)'};
+  const items = id => [{id, title:'One & two', link:'https://example.org', image:'/example.png'}];
+  const collections = {paper:items('a'),project:items('b'),essay:items('c')};
+  assert.throws(() => homepage(data('site'), feature, collections), /featured.yml/);
+  feature.paper = '<script> [A & B](a)';
+  const html = homepage(data('site'), feature, collections);
+  assert.match(html, /&lt;script&gt;/);
+  assert.match(html, /A &amp; B/);
+  assert.doesNotMatch(html, /<script>/);
+});
+
 
 test('feed, sitemap and legacy writing URLs are valid', () => {
   const feed = output('/feed.xml');

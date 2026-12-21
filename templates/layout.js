@@ -39,9 +39,12 @@ export function layout(site, path, body, heading = navigation[path]) {
   };
   const nav = Object.entries(navigation).map(([href, label]) => {
     const active = href === path || (href === '/blog/' && path.startsWith(href));
-    return `<a href="${href}"${active ? ' aria-current="page"' : ''}>${label}</a>`;
+    return `<a href="${href}"${active ? ' aria-current="page"' : ''}>${label}<span class="rule" aria-hidden="true"></span></a>`;
   });
-  const footer = ['Email', 'LinkedIn', 'Medium', 'X'].map(label =>
+  const handle = '@' + new URL(site.links.X).pathname.split('/')[1];
+  const contacts = ['Email', 'CV', 'Google Scholar', 'GitHub', 'X'].map(label =>
+    `<a href="${escape(site.links[label])}">${label}${label === 'X' ? `<span> ${escape(handle)}</span>` : ''}</a>`);
+  const footer = ['LinkedIn', 'Medium'].map(label =>
     `<a href="${escape(site.links[label])}">${label}</a>`);
   return `<!doctype html>
 <html lang="en" class="no-js">
@@ -79,33 +82,44 @@ export function layout(site, path, body, heading = navigation[path]) {
 </head>
 <body>
   <a href="#main" class="skip">Skip to content</a>
-  <header class="bar wrap">
-    <a href="/" aria-label="${escape(name)}, home" class="mark">
-      ${logo}${home ? '' : `<span>${escape(name)}</span>`}
-    </a>
-    <nav id="nav" aria-label="Main">
-      ${nav.join('\n      ')}
-    </nav>
-    <div class="appearance">
-      <button id="theme" aria-label="Appearance" aria-expanded="false" aria-controls="themes">${icon('sun')}${icon('moon')}</button>
-      <div id="themes" role="group" aria-label="Appearance" hidden>
-        <button data-theme="system">System</button>
-        <button data-theme="light">Light</button>
-        <button data-theme="dark">Dark</button>
+  <div class="folio">
+    <header class="mast">
+      <div class="mast-inner">
+        <div class="nameplate">
+          <a href="/" class="mark" aria-label="${escape(name)}, home">${logo}</a>
+          <${home ? 'h1' : 'div'} class="name"><a href="/">${escape(site.name)}<span>, ${escape(site.degree)}</span></a></${home ? 'h1' : 'div'}>
+          <div class="appearance">
+            <button id="theme" aria-label="Appearance" aria-expanded="false" aria-controls="themes">${icon('sun')}${icon('moon')}</button>
+            <div id="themes" role="group" aria-label="Appearance" hidden>
+              <button data-theme="system">System</button>
+              <button data-theme="light">Light</button>
+              <button data-theme="dark">Dark</button>
+            </div>
+          </div>
+          <button id="menu" aria-controls="nav" aria-expanded="false">Contents <span aria-hidden="true">+</span></button>
+        </div>
+        <div class="affiliation">${escape(site.role)}<br>
+          <a href="${escape(site.instituteUrl)}">${escape(site.institute)}</a>
+        </div>
+        <nav id="nav" aria-label="Main">
+          ${nav.join('\n          ')}
+        </nav>
+        <div class="contacts">
+          ${contacts.join('\n          ')}
+        </div>
       </div>
-    </div>
-    <button id="menu" aria-controls="nav" aria-expanded="false">Menu ${icon('menu')}${icon('close')}</button>
-  </header>
-  <main class="wrap" id="main" tabindex="-1">
-    ${home ? body : `<section id="archive">
-      ${path === '/about/' ? '' : `<h1>${escape(heading)}</h1>`}
-      ${body}
-    </section>`}
-  </main>
-  <footer class="wrap">
-    <span>© ${new Date().getUTCFullYear()} ${escape(site.name)}</span>
-    <div>${footer.join(' ')}</div>
-  </footer>
+    </header>
+    <main id="main" tabindex="-1">
+      ${home ? body : `<section id="archive">
+        <h1>${escape(heading)}</h1>
+        ${body}
+      </section>`}
+    </main>
+    <footer>
+      <span>© ${new Date().getUTCFullYear()} ${escape(site.name)}</span>
+      <div>${footer.join(' ')}</div>
+    </footer>
+  </div>
 </body>
 </html>
 `;

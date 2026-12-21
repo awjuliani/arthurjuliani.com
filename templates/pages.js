@@ -3,12 +3,9 @@ import { icon } from './icons.js';
 import { escape as e } from './layout.js';
 
 const date = (post, format) => new Date(post.date).toLocaleDateString('en-US', { timeZone: 'UTC', ...format });
-const name = site => `<h1 class="name">${e(site.name)}<span>, ${e(site.degree)}</span></h1>`;
-
 export function about(site, biography) {
   return `<div class="about">
     <img alt="${e(site.name)}" src="/assets/img/prof_pic.jpeg" width="140" height="140">
-    ${name(site)}
     ${biography}
     <div class="links">
       <a href="${e(site.links.CV)}">${icon('file')}CV (PDF)</a>
@@ -22,67 +19,48 @@ function cover(item) {
   return `<div class="cover"><img loading="lazy" src="${e(item.image)}" alt=""></div>`;
 }
 
-const types = { paper: 'Publications', project: 'Projects', essay: 'Writing' };
-const headings = { paper: 'Papers', project: 'Projects', essay: 'Essays' };
-
-function selected(type, entry, collections) {
-  const item = collections[type]?.find(item => item.id === String(entry[type]));
-  if (!item) throw new Error('Unknown entry in content/featured.yml: ' + JSON.stringify(entry));
-  const label = entry.label ?? (type === 'essay' ? date(item, { month:'short', year:'numeric' })
-    : item.year ?? (item.link_type === 'github' ? 'Open source' : 'Website'));
-  return `<a class="${types[type].toLowerCase()}" href="${e(item.link)}">
-    ${cover(item)}
-    <div class="meta"><span class="work-type">${type}</span><span>${e(label)}</span></div>
-    <h3>${e(item.title)}</h3>
-    ${item.description ? `<p>${e(item.description)}</p>` : ''}
-  </a>`;
-}
+const sections = {
+  paper: ['Papers', '/publications/'],
+  project: ['Projects', '/projects/'],
+  essay: ['Essays', '/blog/']
+};
 
 export function homepage(site, featured, collections) {
-  const links = { Email: 'mail', CV: 'file', 'Google Scholar': 'school', GitHub: 'github' };
-  const handle = '@' + new URL(site.links.X).pathname.split('/')[1];
-  const groups = new Map();
-  for (const entry of featured) {
-    const keys = Object.keys(types).filter(key => entry[key]);
-    if (keys.length !== 1) throw new Error('Expected one paper, project or essay per featured.yml entry');
-    const [type] = keys;
-    if (!groups.has(type)) groups.set(type, []);
-    groups.get(type).push(selected(type, entry, collections));
-  }
-  const categories = Object.keys(types).filter(type => groups.has(type));
-  const rows = Math.max(0, ...categories.map(type => groups.get(type).length));
-  return `<section class="intro" aria-label="Introduction">
-    <div class="identity">
-      ${name(site)}
-      <div class="byline"><div>${e(site.role)}<br>
-        <a href="${e(site.instituteUrl)}">${e(site.institute)}</a>
-      </div></div>
-    </div>
-    <div class="bio">
-      <p>${e(site.intro)}</p>
-      <div class="links">
-        ${Object.entries(links).map(([label, symbol]) =>
-          `<a href="${e(site.links[label])}">${icon(symbol)}${label}</a>`).join('\n        ')}
-        <a class="x-profile" href="${e(site.links.X)}" aria-label="${e(handle)} on X">${icon('x')}<span>${e(handle)}</span></a>
+  let number = 0;
+  const notes = Object.entries(sections).map(([type, [title, path]]) => {
+    const images = [], controls = [];
+    if (!featured[type]) throw new Error('Missing ' + type + ' in content/featured.yml');
+    const prose = e(featured[type]).replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, phrase, id) => {
+      const item = collections[type].find(entry => entry.id === id);
+      if (!item?.image) throw new Error(`Check ${type} "${id}" in content/featured.yml. It needs a matching item with an image.`);
+      number++;
+      const first = images.length === 0;
+      images.push(`<a href="${e(item.link)}" data-figure="${number}" aria-label="${e(item.title)}"${first ? '' : ' inert'}>
+          <img alt="" src="${e(item.image)}" width="540" height="360">
+        </a>`);
+      controls.push(`<button type="button" aria-label="Figure ${number}, ${phrase}" aria-pressed="${first}" data-number="${number}">${number}</button>`);
+      return `<a href="${e(item.link)}" data-ref="${number}" aria-label="${e(item.title)}">${phrase}<sup>${number}</sup></a>`;
+    });
+    if (!images.length || /\[[^\]]+\]/.test(prose)) throw new Error('Check references for ' + type + ' in content/featured.yml');
+    return `<article class="note" data-type="${type}">
+      <div>
+        <h3><a href="${path}">${title} <span aria-hidden="true">→</span></a></h3>
+        <p>${prose}</p>
       </div>
+      <figure>
+        <div class="plate">${images.join('\n        ')}</div>
+        <figcaption><em>Fig.</em><span class="choices" role="group" aria-label="${title} figures">${controls.join('')}</span></figcaption>
+      </figure>
+    </article>`;
+  });
+  return `<div class="intro">
+      <p class="lead">${e(site.intro).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</p>
+      <p class="detail">${e(site.detail)}</p>
     </div>
-  </section>
-  <section id="selected">
-    <div class="heading">
-      <h2>Selected work</h2>
-      <div class="filters" role="group" aria-label="Filter selected work">
-        <button value="" aria-pressed="true">All</button>
-        ${categories.map(type =>
-          `<button value="${type}" aria-pressed="false">${types[type]}</button>`).join('\n        ')}
-      </div>
-    </div>
-    <div class="cards grouped" aria-live="polite" style="--rows:${rows}; --columns:${categories.length}">
-      ${categories.map(type => `<div class="work-group" data-type="${type}" role="group" aria-label="${headings[type]}">
-        <div class="group-title" aria-hidden="true">${headings[type]}</div>
-        ${groups.get(type).join('\n        ')}
-      </div>`).join('\n      ')}
-    </div>
-  </section>`;
+    <section id="selected" aria-labelledby="selected-title">
+      <div class="running"><h2 id="selected-title">Selected work</h2><i></i><span aria-hidden="true">Figures</span></div>
+      ${notes.join('\n      ')}
+    </section>`;
 }
 
 export function projects(items) {
@@ -115,11 +93,19 @@ export function row(link, label, title, info = '', image = '', framing = '') {
 }
 
 export function publications(papers) {
-  return `<input type="search" aria-label="Search publications" placeholder="Search by title, author, venue, or year">
-    <div class="list illustrated" aria-live="polite">
-      ${papers.map(p => row(p.link, p.year, p.title, `${e(p.authors)}<br> <em>${e(p.venue)}</em>`, p.image)).join('\n      ')}
+  return `<div class="paper-tools">
+      <input type="search" aria-label="Search publications" placeholder="Search by title, author, venue, or year">
+      <span id="result-count" role="status">${papers.length} papers</span>
     </div>
-    <p id="empty" role="status" hidden>No matching publications. Try a different title, author, or year.</p>`;
+    <div class="list illustrated papers">
+      ${papers.map(p => row(p.link, [p.year, p.venue].filter(Boolean).join(' · '), p.title, e(p.authors), p.image)).join('\n      ')}
+    </div>
+    <p id="empty" hidden>No matching publications. Try a different title, author, venue, or year.</p>
+    <div class="pager" hidden>
+      <button id="newer">← Newer</button>
+      <button id="all-papers" aria-pressed="false">Show all</button>
+      <button id="older">Older →</button>
+    </div>`;
 }
 
 export function talks(items) {

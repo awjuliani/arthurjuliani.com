@@ -35,13 +35,12 @@ Open [the local site](http://127.0.0.1:4000/). After an edit, run `npm run build
 
 **Add a reading group.** In `reading-groups.yml`, put the most recent book first. For a repeat reading, add a new `year` at the top of the book’s `readings` list. Personal groups only need a year. Include `host` and `role` for an organization. The optional `motif` selects a cover ornament from `templates/books.js` and defaults to a star.
 
-**Feature an item.** Add or move a line in `featured.yml`. The homepage groups papers, projects, and essays in that order. Entries within each group follow the file order. Use a BibTeX citation key, project ID, or Medium post ID. An optional `label` overrides the default date or project type.
+**Edit the homepage.** The first sentence in `site.yml` supports *emphasis* with single asterisks. The second sentence lives in `detail`. The three short paragraphs in `featured.yml` provide the numbered references. Use `[words to display](id)` with the corresponding BibTeX key, project ID or Medium ID. Each referenced work needs an image. The build checks the references and numbers the figures automatically.
 
 ```yaml
-- paper: juliani2024study
-- project: neuro-nav
-  label: Open source
-- essay: e905258c0868
+paper: Read about [plasticity loss](juliani2024study) and [Deep CANALs](juliani2023deep).
+project: Explore [Neuro-Nav](neuro-nav).
+essay: Read [Beyond Sycophancy](e905258c0868).
 ```
 
 ## Writing and publishing
