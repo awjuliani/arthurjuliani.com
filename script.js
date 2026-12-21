@@ -92,8 +92,10 @@ const logoLink = mark.closest('a');
 function spinMark() {
   if (reduced.matches || !mark.animate) return;
   mark.getAnimations({subtree:true}).forEach(animation => animation.cancel());
-  mark.animate([{transform:'rotate(0deg)'}, {transform:'rotate(360deg)'}],
-    {duration:460, easing:'cubic-bezier(.34,.05,.22,1)'});
+  mark.animate([
+    {transform:'perspective(200px) rotateY(0deg)'},
+    {transform:'perspective(200px) rotateY(360deg)'}
+  ], {duration:520, easing:'cubic-bezier(.36,.05,.28,1)'});
 }
 
 // From another page, let the link navigate immediately and spin on arrival.
