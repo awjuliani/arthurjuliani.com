@@ -66,7 +66,7 @@ for (const button of options.children) {
   };
 }
 
-// Draw the book, stems and leaves on arrival. Leave the mark still while browsing.
+// Draw the book, stems and leaves on arrival.
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const mark = document.querySelector('.mark svg');
 function drawMark() {
@@ -87,6 +87,35 @@ function drawMark() {
       {duration:325,delay:525+i*40,fill:'backwards',easing:'cubic-bezier(.22,.72,.24,1)'});
   });
 }
+// One leaf drifts into the book, then grows back. Let the gesture finish on mouse exit.
+const leaf = mark.querySelector('.foliage path');
+function turnLeaf() {
+  if (reduced.matches || !leaf.animate || leaf.getAnimations().some(a => a.id === 'fall')) return;
+  const entrance = leaf.getAnimations()[0];
+  const delay = entrance ? Math.max(0, entrance.effect.getComputedTiming().endTime - entrance.currentTime) : 0;
+  leaf.animate([
+    {offset:0, transform:'none', opacity:1},
+    {offset:.13, transform:'rotate(19deg)'},
+    {offset:.29, transform:'translate(-5px, 4px) rotate(-28deg)'},
+    {offset:.49, transform:'translate(6px, 12px) rotate(30deg)'},
+    {offset:.66, transform:'translate(0, 20px) rotate(-14deg) scale(.82)', opacity:1},
+    {offset:.73, transform:'translate(1px, 22px) rotate(-8deg) scale(.5)', opacity:0},
+    {offset:.74, transform:'scale(.02)', opacity:0},
+    {offset:1, transform:'none', opacity:1}
+  ], {id:'fall', duration:1350, delay, easing:'ease-in-out'});
+  mark.querySelectorAll('.foliage circle').forEach((bud, i) => {
+    bud.animate([{transform:'none'}, {transform:'scale(1.45)'}, {transform:'none'}],
+      {duration:400, delay:delay + 815 + i*85, easing:'ease-in-out'});
+  });
+}
+const logoLink = mark.closest('a');
+logoLink.addEventListener('pointerenter', event => {
+  if (event.pointerType !== 'touch') turnLeaf();
+});
+logoLink.addEventListener('focus', () => {
+  if (logoLink.matches(':focus-visible')) turnLeaf();
+});
+
 // Animate only the active rule on same-site visits, leaving native links and history intact.
 function moveRule(previousPath) {
   const previous = [...nav.querySelectorAll('a')].find(link =>
