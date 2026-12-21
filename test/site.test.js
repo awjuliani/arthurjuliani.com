@@ -99,6 +99,8 @@ test('the margin uses the right section and preserves the full publication catal
   const papers = output('/publications/').split('class="list illustrated papers"')[1].split('id="empty"')[0];
   assert.equal(papers.match(/<a href=/g)?.length, read('content/publications.bib').match(/^@\w+\{/gm).length);
   assert.doesNotMatch(papers, /\shidden[ >]/);
+  assert.doesNotMatch(output('/publications/'), /class="pager"|id="all-papers"/);
+  assert.match(output('/publications/'), /aria-label="Search publications"/);
 });
 
 test('numbered references share their destination with the correct margin figure', () => {

@@ -35,7 +35,7 @@ Open [the local site](http://127.0.0.1:4000/). After an edit, run `npm run build
 
 **Add a reading group.** In `reading-groups.yml`, put the most recent book first. For a repeat reading, add a new `year` at the top of the book’s `readings` list. Personal groups only need a year. Include `host` and `role` for an organization. The optional `motif` selects a cover ornament from `templates/books.js` and defaults to a star.
 
-**Edit the homepage.** The first sentence in `site.yml` supports *emphasis* with single asterisks. The second sentence lives in `detail`. The three short paragraphs in `featured.yml` provide the numbered references. Use `[words to display](id)` with the corresponding BibTeX key, project ID or Medium ID. Each referenced work needs an image. The build checks the references and numbers the figures automatically.
+**Edit the homepage.** The byline in `site.yml` uses the `intro` field and supports *emphasis* with single asterisks. The three short paragraphs in `featured.yml` provide the numbered references. Use `[words to display](id)` with the corresponding BibTeX key, project ID or Medium ID. Each referenced work needs an image. The build checks the references and numbers the figures automatically.
 
 ```yaml
 paper: Read about [plasticity loss](juliani2024study) and [Deep CANALs](juliani2023deep).

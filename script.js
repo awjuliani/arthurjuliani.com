@@ -147,53 +147,23 @@ for (const note of document.querySelectorAll('.note')) {
 
 const search = document.querySelector('.paper-tools input');
 if (search) {
-  const list = document.querySelector('.papers');
-  const entries = [...list.querySelectorAll('a')];
-  const pager = document.querySelector('.pager');
-  const newer = document.querySelector('#newer');
-  const older = document.querySelector('#older');
-  const all = document.querySelector('#all-papers');
+  const entries = document.querySelectorAll('.papers > a');
   const count = document.querySelector('#result-count');
-  const size = 3;
-  let start = 0, expanded = false;
+  const empty = document.querySelector('#empty');
 
-  function render() {
+  function filterPapers() {
     const query = search.value.trim().toLowerCase();
-    const matches = entries.filter(a => a.textContent.toLowerCase().includes(query));
-    const visible = expanded ? matches : matches.slice(start, start + size);
-    for (const entry of entries) entry.hidden = !visible.includes(entry);
-    const total = matches.length;
-    document.querySelector('#empty').hidden = total !== 0;
-    count.textContent = expanded || total <= size
-      ? total + (total === 1 ? ' paper' : ' papers')
-      : (start + 1) + '–' + (start + visible.length) + ' of ' + total + ' papers';
-    pager.hidden = total <= size;
-    all.setAttribute('aria-pressed', expanded);
-    all.textContent = expanded ? 'Show three at a time' : 'Show all';
-    newer.disabled = expanded || start === 0;
-    older.disabled = expanded || start + size >= total;
+    let total = 0;
+    for (const entry of entries) {
+      entry.hidden = !entry.textContent.toLowerCase().includes(query);
+      if (!entry.hidden) total++;
+    }
+    empty.hidden = total !== 0;
+    count.textContent = total + (total === 1 ? ' paper' : ' papers');
   }
-  function turn(delta) {
-    start += delta;
-    render();
-    if (window.scrollY > 60) search.scrollIntoView({block:'start'});
-    if (newer.disabled) older.focus({preventScroll:true});
-    else if (older.disabled) newer.focus({preventScroll:true});
-    list.classList.add('turn');
-  }
-  list.addEventListener('animationend', () => list.classList.remove('turn'));
-  newer.onclick = () => turn(-size);
-  older.onclick = () => turn(size);
-  all.onclick = () => {
-    expanded = !expanded;
-    start = 0;
-    render();
-    search.scrollIntoView({block:'nearest'});
-  };
-  search.oninput = () => { start = 0; render(); };
-  render();
+  search.addEventListener('input', filterPapers);
+  filterPapers();
 }
-
 
 const libraryViews = document.querySelectorAll('.library-tools button');
 for (const button of libraryViews) {

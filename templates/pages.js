@@ -53,10 +53,7 @@ export function homepage(site, featured, collections) {
       </figure>
     </article>`;
   });
-  return `<div class="intro">
-      <p class="lead">${e(site.intro).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</p>
-      <p class="detail">${e(site.detail)}</p>
-    </div>
+  return `<p class="lead">${e(site.intro).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</p>
     <section id="selected" aria-labelledby="selected-title">
       <div class="running"><h2 id="selected-title">Selected work</h2><i></i><span aria-hidden="true">Figures</span></div>
       ${notes.join('\n      ')}
@@ -100,12 +97,7 @@ export function publications(papers) {
     <div class="list illustrated papers">
       ${papers.map(p => row(p.link, [p.year, p.venue].filter(Boolean).join(' · '), p.title, e(p.authors), p.image)).join('\n      ')}
     </div>
-    <p id="empty" hidden>No matching publications. Try a different title, author, venue, or year.</p>
-    <div class="pager" hidden>
-      <button id="newer">← Newer</button>
-      <button id="all-papers" aria-pressed="false">Show all</button>
-      <button id="older">Older →</button>
-    </div>`;
+    <p id="empty" hidden>No matching publications. Try a different title, author, venue, or year.</p>`;
 }
 
 export function talks(items) {
